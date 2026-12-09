@@ -1,5 +1,7 @@
 # Fabulous Adventures in Data Structures and Algorithms
 
+[![CI](https://github.com/sraaphorst/fabulous-adventures/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sraaphorst/fabulous-adventures/actions/workflows/ci.yml)
+
 An independent educational project exploring Eric Lippert's
 [*Fabulous Adventures in Data Structures and Algorithms*](https://www.manning.com/books/fabulous-adventures-in-data-structures-and-algorithms),
 published by Manning. The book uses C#; we work through its ideas in Kotlin.
@@ -49,10 +51,6 @@ sources is reusable for future tests and supports nullable element generators.
 
 The `CI` workflow (`.github/workflows/ci.yml`) builds and runs tests with JDK 25
 and the Gradle wrapper on pushes, pull requests, and manual dispatch.
-
-A live GitHub Actions status badge is pending: this checkout has no Git remote,
-so its GitHub owner and repository cannot yet be determined. Once those are
-known, use GitHub's status badge for `.github/workflows/ci.yml` here.
 
 ## License and attribution
 
