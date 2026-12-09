@@ -1,7 +1,7 @@
 package org.vorpal.chapter01
 
 /**
- * A persistent singly linked list: the inductive type `List<T> = 1 + T × List<T>`.
+ * A persistent singly linked list: the inductive type `List<T> ≅ 1 + T × List<T>`.
  *
  * [Empty] is the base case and [Cons] stores a head and another list. Nodes are
  * immutable, so versions can share tails; element objects themselves may be mutable.
@@ -112,3 +112,34 @@ fun <T, R> LinkedList<T>.foldLeft(initial: R, f: (R, T) -> R): R {
     }
     return aux(this, initial)
 }
+
+/**
+ * Searches from head to tail, comparing each element with [value] using [equals].
+ * The callback receives the current element first and the sought value second.
+ * Returns false for an empty list without invoking the callback, and stops at the
+ * first match. The callback need not be symmetric; its argument order is significant.
+ *
+ * Examines at most n nodes in O(n) traversal time plus comparison costs, using O(1)
+ * auxiliary traversal space and allocating no list nodes. Tail recursion makes the
+ * traversal stack safe; callback stack use and allocations depend on [equals].
+ */
+tailrec
+fun <T> LinkedList<T>.contains(
+    value: T,
+    equals: (T, T) -> Boolean
+): Boolean = when (this) {
+    is LinkedList.Empty -> false
+    is LinkedList.Cons if equals(this.value, value) -> true
+    is LinkedList.Cons -> this.tail.contains(value, equals)
+}
+
+/**
+ * Tests membership using Kotlin's null-safe structural equality (`==`).
+ * Supports `value in list` and `value !in list`; no ordering or [Comparable] is required.
+ *
+ * The membership contract is the same as the comparison overload with `==`:
+ * stop at the first match, with O(n) worst-case comparisons and O(1) auxiliary
+ * traversal space. Element equality costs are additional.
+ */
+operator fun <T> LinkedList<T>.contains(value: T): Boolean =
+    this.contains(value) { a, b -> a == b }

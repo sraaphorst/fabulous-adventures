@@ -9,7 +9,7 @@ import io.kotest.property.arbitrary.orNull
 import io.kotest.property.checkAll
 
 private fun <T> List<T>.persistent(): LinkedList<T> =
-    asReversed().fold(LinkedList.Empty as LinkedList<T>) { acc, value -> acc.push(value) }
+    asReversed().fold<T, LinkedList<T>>(LinkedList.Empty) { acc, value -> acc.push(value) }
 
 // Iterative observation avoids recursive Cons.equals/hashCode on large lists.
 private fun <T> LinkedList<T>.values(): List<T> =
@@ -122,6 +122,79 @@ class LinkedListSpec : FunSpec({
             (linked === LinkedList.Empty) shouldBe true
         }
         checkAll(Arb.linkedList(Arb.int(), 3..3)) { linked -> linked.size() shouldBe 3 }
+    }
+
+    test("contains operator uses structural equality and handles empty lists and nulls") {
+        val empty: LinkedList<Int?> = LinkedList.Empty
+        (1 in empty) shouldBe false
+        (null in empty) shouldBe false
+        val linked = listOf(null, 2, 4, 2).persistent()
+        (null in linked) shouldBe true
+        (2 in linked) shouldBe true
+        (4 in linked) shouldBe true
+        (3 !in linked) shouldBe true
+        data class Item(val id: Int)
+        (Item(7) in listOf(Item(7)).persistent()) shouldBe true
+    }
+
+    test("contains agrees with standard list membership including nullable elements") {
+        checkAll(Arb.list(Arb.int().orNull(), 0..100), Arb.int().orNull()) { values, target ->
+            val linked = values.persistent()
+            linked.contains(target) { element, sought -> element == sought } shouldBe values.contains(target)
+            linked.contains(target) shouldBe values.contains(target)
+        }
+    }
+
+    test("contains never compares on empty and stops immediately after the first match") {
+        val empty: LinkedList<Int> = LinkedList.Empty
+        empty.contains(1) { _, _ -> error("comparison on empty list") } shouldBe false
+        val visits = mutableListOf<Int>()
+        listOf(1, 2, 3, 2).persistent().contains(2) { element, sought ->
+            check(visits.size < 2) { "comparison after the first match" }
+            visits.add(element)
+            element == sought
+        } shouldBe true
+        visits shouldBe listOf(1, 2)
+        listOf(2, 3).persistent().contains(2) { element, sought ->
+            check(element == 2) { "continued past a head match" }
+            element == sought
+        } shouldBe true
+    }
+
+    test("contains compares element first and target second in traversal order") {
+        val comparisons = mutableListOf<Pair<Int, Int>>()
+        listOf(1, 3, 5).persistent().contains(4) { element, sought ->
+            comparisons.add(element to sought)
+            element > sought
+        } shouldBe true
+        comparisons shouldBe listOf(1 to 4, 3 to 4, 5 to 4)
+        comparisons.clear()
+        listOf(1, 3, 5).persistent().contains(6) { element, sought ->
+            comparisons.add(element to sought)
+            element > sought
+        } shouldBe false
+        comparisons shouldBe listOf(1 to 6, 3 to 6, 5 to 6)
+    }
+
+    test("contains supports custom equality for strings and nullable elements") {
+        listOf("eel", "monocle").persistent().contains("EEL") { element, sought ->
+            element.equals(sought, ignoreCase = true)
+        } shouldBe true
+        listOf("eel").persistent().contains("cello") { element, sought ->
+            element.equals(sought, ignoreCase = true)
+        } shouldBe false
+        listOf(null, "eel").persistent().contains(null) { element, sought ->
+            element?.lowercase() == sought?.lowercase()
+        } shouldBe true
+    }
+
+    test("contains remains stack safe for a hundred thousand elements") {
+        val n = 100_000
+        val linked = (0 until n).toList().persistent()
+        linked.contains(n - 1) { element, sought -> element == sought } shouldBe true
+        linked.contains(n) { element, sought -> element == sought } shouldBe false
+        ((n - 1) in linked) shouldBe true
+        (n !in linked) shouldBe true
     }
 
     test("traversals remain stack safe for a hundred thousand elements") {
