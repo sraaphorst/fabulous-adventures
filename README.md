@@ -7,9 +7,11 @@ An independent educational project exploring Eric Lippert's
 published by Manning. The book uses C#; we work through its ideas in Kotlin.
 This is not an official companion repository.
 
-Sebastian and ℤ are studying the algorithms together, with Codex helping with
-review, documentation, tests, and infrastructure. Discovery is the purpose: there
-are no deadlines or obligations to finish the book.
+Sebastian and ℤ are studying the algorithms together, with OpenAI Codex helping with
+review, documentation, and tests. This is an exercise in exploring the data structure
+implementations and algorithms, with an eye toward learning useful results for eventual
+inclusion in Kosmos, our Kotlin mathematics library. Kosmos is not a dependency, and
+migration is a separate decision.
 
 ## Objectives
 
@@ -22,14 +24,38 @@ are no deadlines or obligations to finish the book.
 
 ## Current progress
 
-Chapter 1: `org.vorpal.chapter01.LinkedList`, a covariant persistent singly linked
+### Chapter 1: Linked Lists
+
+`LinkedList`, a covariant persistent singly linked
 list with `Empty` and `Cons`, constant-time structurally sharing `push`, and a
 stack-safe `foldLeft`. Implemented operations include `size`, `filter`, `map`,
-`reverse`, `count`, emptiness queries, and string rendering. Strings include a
-space after every element; the empty list renders as an empty string.
+`reverse`, `count`, short-circuiting `contains` (including custom equality and `in`
+syntax), emptiness queries, and string rendering. Strings include a space after
+every element; the empty list renders as an empty string.
 
-Traversals use constant stack space. The generated structural equality and hash
-functions recurse through tails and can overflow the stack on very deep lists.
+### Chapter 2: Stacks and Queues
+
+`ImStack`, a covariant sealed stack with empty and
+nonempty cases, structurally sharing `push`, and nonempty-only `peek` and `pop`
+properties. Iteration and reversal are stack safe; reversal preserves the known
+empty or nonempty return type.
+
+`ImQueue`, a persistent FIFO queue built from enqueue and dequeue stacks.
+Nonempty queues expose `peek` and `dequeue`, and enqueue extensions append new
+values. When the dequeue stack is exhausted, the enqueue stack is reversed to
+restore FIFO order. Enqueue takes O(1) time; dequeue takes amortized O(1) time
+along a linear history, with O(n) transfers. Branching from an old version or
+repeatedly reading its `dequeue` can repeat a transfer. Iteration is stack safe
+and follows FIFO order.
+
+### Notes
+
+All structures have reusable Kotest arbitraries and `FunSpec` suites with
+unit and property-based tests, independent reference comparisons, persistence
+checks, and large-input stack-safety coverage. Generated equality and hashing
+recurse through stack/list tails and can overflow on very deep structures, as can
+the generated stack and queue string rendering. Queue equality compares its
+two-stack representation rather than only its FIFO contents.
 
 ## Build and test
 
