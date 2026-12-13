@@ -100,3 +100,12 @@ fun <T> ImQueue.Empty.enqueue(value: T): ImQueue.ImmutableQueue<T> =
  */
 fun <T> ImQueue.ImmutableQueue<T>.enqueue(value: T): ImQueue.ImmutableQueue<T> =
     ImQueue.ImmutableQueue(enqueues.push(value), dequeues)
+
+/**
+ * Creates a fresh mutable wrapper sharing this immutable queue in O(1) time and
+ * auxiliary space, allocating only the wrapper. Each call returns an independent
+ * wrapper: changing it leaves this queue and other wrappers unchanged. Its initial
+ * [MutQueue.asImmutable] snapshot is this exact object. Element objects remain shared.
+ */
+fun <T> ImQueue<T>.asMutable(): MutQueue<T> =
+    MutQueue(this)

@@ -48,11 +48,20 @@ along a linear history, with O(n) transfers. Branching from an old version or
 repeatedly reading its `dequeue` can repeat a transfer. Iteration is stack safe
 and follows FIFO order.
 
+`MutQueue`, a mutable FIFO wrapper around `ImQueue`, replaces its backing
+immutable version on enqueue and dequeue. It provides `enqueue`, `dequeue`, and
+`peek`; the latter two throw `NoSuchElementException` when empty. `asImmutable()`
+returns the current immutable snapshot in O(1), while `ImQueue.asMutable()`
+creates an independent wrapper in O(1), sharing the immutable structure.
+Snapshots and iterators retain their contents after subsequent wrapper mutations.
+Element objects remain shared, and the wrapper is not thread-safe.
+
 ### Notes
 
-All structures have reusable Kotest arbitraries and `FunSpec` suites with
-unit and property-based tests, independent reference comparisons, persistence
-checks, and large-input stack-safety coverage. Generated equality and hashing
+The immutable structures have reusable Kotest arbitraries. All structures have
+`FunSpec` suites with unit and property-based tests, independent reference
+comparisons, and large-input stack-safety coverage. Tests also verify persistence,
+snapshot stability, and independence of mutable wrappers. Generated equality and hashing
 recurse through stack/list tails and can overflow on very deep structures, as can
 the generated stack and queue string rendering. Queue equality compares its
 two-stack representation rather than only its FIFO contents.
@@ -70,8 +79,11 @@ the first run. The configured toolchain resolver can provision JDK 25 if needed.
 
 On Windows, use `gradlew.bat`. Test reports appear in
 `build/reports/tests/test/index.html`. Tests use Kotest `FunSpec`, property
-arbitraries, and the JUnit Platform. `Arb.linkedList(elementArb, size)` in test
-sources is reusable for future tests and supports nullable element generators.
+arbitraries, and the JUnit Platform. Test sources provide reusable
+`Arb.linkedList(elementArb, size)`, `Arb.imStack(elementArb, size)`, and
+`Arb.imQueue(elementArb, size)` generators, each supporting configurable size
+ranges and nullable element generators. Mutable queue properties reuse the
+immutable queue arbitrary to exercise different initial stack representations.
 
 ## Continuous integration
 
