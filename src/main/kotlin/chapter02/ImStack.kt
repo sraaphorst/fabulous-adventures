@@ -7,8 +7,8 @@ package org.vorpal.chapter02
  * be mutable. Covariance permits widening the element type; [Nothing] makes the empty
  * singleton usable as a stack of any type, including nullable types.
  *
- * Only the nonempty case exposes peek and pop. Use an exhaustive `when` or a type
- * check to access those operations; [isNotEmpty] alone does not smart-cast a stack.
+ * Only the nonempty case exposes the peek and pop properties. Use an exhaustive
+ * `when` or a type check to access them; [isNotEmpty] alone does not smart-cast a stack.
  * Iteration visits the top first without changing the stack.
  */
 sealed interface ImStack<out T> : Iterable<T> {
@@ -18,27 +18,47 @@ sealed interface ImStack<out T> : Iterable<T> {
     val isNotEmpty: Boolean
         get() = !isEmpty
 
+    /**
+     * Returns a stack in reverse iteration order, sharing element objects but not
+     * nonempty nodes. Empty returns the same singleton. For n elements, takes O(n)
+     * time, O(1) auxiliary traversal space, and allocates n result nodes.
+     * Traversal is stack safe. Overrides preserve the receiver's empty/nonempty case
+     * in their return types, without requiring casts at the call site.
+     */
+    fun reverse(): ImStack<T>
+
     /** The shared empty stack; it has neither a top value nor a tail to pop. */
     object Empty : ImStack<Nothing> {
         override val isEmpty: Boolean = true
+        /** Returns this singleton in O(1) time and space, without allocating nodes. */
+        override fun reverse(): Empty = Empty
         /** Returns an exhausted iterator; calling next throws [NoSuchElementException]. */
         override fun iterator(): Iterator<Nothing> = emptyList<Nothing>().iterator()
     }
 
     /**
-     * A nonempty stack holding [value] above the existing [next] stack.
+     * A nonempty stack holding [peek] above the existing [pop] stack.
      * Construction takes O(1) time and allocates one node, without copying the tail.
      * The default tail is [Empty], yielding a singleton stack.
+     * Reading either property takes O(1) time and space and does not modify the stack.
      *
      * Generated equality, hashing, and string rendering recurse through tails and may
      * overflow the call stack on deep stacks; their costs also depend on the elements.
+     *
+     * @property peek The top element, which may be null when T permits it.
+     * @property pop The exact shared tail: the stack remaining after removing the top.
      */
-    data class ImmutableStack<T>(val value: T, val next: ImStack<T> = Empty) : ImStack<T> {
-        /** Returns the exact shared tail in O(1) time and space, without modifying this stack. */
-        fun pop(): ImStack<T> = next
-        /** Returns the top value in O(1) time and space, without removing it. */
-        fun peek(): T = value
+    data class ImmutableStack<T>(val peek: T, val pop: ImStack<T> = Empty) : ImStack<T> {
         override val isEmpty: Boolean = false
+
+        /**
+         * Returns a statically nonempty reversed stack. Seeds the accumulator with
+         * [peek] and folds over [pop], so every element is included exactly once.
+         * Takes O(n) time and O(1) auxiliary traversal space, allocating n result nodes.
+         */
+        override fun reverse(): ImmutableStack<T> =
+            pop.fold(ImStack.ImmutableStack(peek)) { acc, value -> acc.push(value) }
+
         /**
          * Returns an independent lazy iterator, visiting values from top to bottom.
          * A locally mutable cursor leaves all stack versions unchanged. Traversing n
@@ -48,8 +68,8 @@ sealed interface ImStack<out T> : Iterable<T> {
         override fun iterator(): Iterator<T> = iterator {
             var current: ImStack<T> = this@ImmutableStack
             while (current is ImmutableStack) {
-                yield(current.value)
-                current = current.next
+                yield(current.peek)
+                current = current.pop
             }
         }
     }

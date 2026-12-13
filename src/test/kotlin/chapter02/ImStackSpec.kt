@@ -25,12 +25,18 @@ class ImStackSpec : FunSpec({
         shouldThrow<NoSuchElementException> { iterator.next() }
     }
 
-    test("default constructor tail creates a singleton") {
+    test("default pop property creates a singleton") {
         val singleton = ImStack.ImmutableStack(7)
         singleton.isEmpty shouldBe false
         singleton.isNotEmpty shouldBe true
-        singleton.peek() shouldBe 7
-        (singleton.pop() === ImStack.Empty) shouldBe true
+        singleton.peek shouldBe 7
+        singleton.peek shouldBe 7
+        val named = ImStack.ImmutableStack(peek = 8, pop = singleton)
+        named.peek shouldBe 8
+        (named.pop === singleton) shouldBe true
+        (named.pop === named.pop) shouldBe true
+        named.toList() shouldBe listOf(8, 7)
+        (singleton.pop === ImStack.Empty) shouldBe true
         singleton.toList() shouldBe listOf(7)
     }
 
@@ -38,14 +44,13 @@ class ImStackSpec : FunSpec({
         val first: ImStack.ImmutableStack<Int> = ImStack.Empty.push(1)
         val general: ImStack<Int> = first
         val second: ImStack.ImmutableStack<Int> = general.push(2)
-        (first.next === ImStack.Empty) shouldBe true
-        (second.next === first) shouldBe true
-        (second.pop() === first) shouldBe true
-        second.peek() shouldBe 2
+        (first.pop === ImStack.Empty) shouldBe true
+        (second.pop === first) shouldBe true
+        second.peek shouldBe 2
         second.toList() shouldBe listOf(2, 1)
         first.toList() shouldBe listOf(1)
         val branch = general.push(3)
-        (branch.pop() === first) shouldBe true
+        (branch.pop === first) shouldBe true
         branch.toList() shouldBe listOf(3, 1)
         second.toList() shouldBe listOf(2, 1)
     }
@@ -55,15 +60,15 @@ class ImStackSpec : FunSpec({
         val numbers: ImStack<Number> = ints
         val wider: ImStack.ImmutableStack<Number> = ints.push(2.5)
         (numbers === ints) shouldBe true
-        (wider.pop() === ints) shouldBe true
+        (wider.pop === ints) shouldBe true
         wider.toList() shouldBe listOf<Number>(2.5, 1)
     }
 
     test("nullable top differs from an empty stack") {
         val singleton: ImStack.ImmutableStack<String?> = ImStack.Empty.push(null)
         singleton.isNotEmpty shouldBe true
-        singleton.peek() shouldBe null
-        (singleton.pop() === ImStack.Empty) shouldBe true
+        singleton.peek shouldBe null
+        (singleton.pop === ImStack.Empty) shouldBe true
         singleton.push("eel").toList() shouldBe listOf("eel", null)
     }
 
@@ -83,8 +88,8 @@ class ImStackSpec : FunSpec({
         checkAll(Arb.imStack(Arb.int().orNull()), Arb.int().orNull()) { stack, value ->
             val before = stack.toList()
             val pushed = stack.push(value)
-            pushed.peek() shouldBe value
-            (pushed.pop() === stack) shouldBe true
+            pushed.peek shouldBe value
+            (pushed.pop === stack) shouldBe true
             pushed.toList() shouldBe listOf(value) + before
             stack.toList() shouldBe before
         }
@@ -97,8 +102,8 @@ class ImStackSpec : FunSpec({
             }
             val removed = mutableListOf<Int?>()
             while (current is ImStack.ImmutableStack) {
-                removed.add(current.peek())
-                current = current.pop()
+                removed.add(current.peek)
+                current = current.pop
             }
             removed shouldBe inserted.reversed()
             (current === ImStack.Empty) shouldBe true
@@ -149,6 +154,37 @@ class ImStackSpec : FunSpec({
         }
     }
 
+    test("reverse preserves empty and nonempty return types without duplicating the top") {
+        val empty: ImStack.Empty = ImStack.Empty.reverse()
+        (empty === ImStack.Empty) shouldBe true
+        val general: ImStack<Int> = ImStack.Empty
+        (general.reverse() === ImStack.Empty) shouldBe true
+        val singleton = ImStack.Empty.push(7)
+        val reversed: ImStack.ImmutableStack<Int> = singleton.reverse()
+        reversed.toList() shouldBe listOf(7)
+        (reversed.pop === ImStack.Empty) shouldBe true
+        val element = Any()
+        (ImStack.Empty.push(element).reverse().peek === element) shouldBe true
+    }
+
+    test("reverse agrees with standard lists and is an involution including nulls") {
+        checkAll(Arb.list(Arb.int().orNull(), 0..100)) { values ->
+            val stack = values.stack()
+            stack.reverse().toList() shouldBe values.reversed()
+            stack.reverse().reverse().toList() shouldBe values
+            stack.toList() shouldBe values
+        }
+    }
+
+    test("reverse is stack safe for a hundred thousand elements") {
+        val n = 100_000
+        var stack: ImStack<Int> = ImStack.Empty
+        repeat(n) { stack = stack.push(it) }
+        val reversed = stack.reverse()
+        reversed.toList() shouldBe (0 until n).toList()
+        reversed.reverse().toList() shouldBe (n - 1 downTo 0).toList()
+    }
+
     test("a hundred thousand pushes iteration and pops remain stack safe") {
         val n = 100_000
         var stack: ImStack<Int> = ImStack.Empty
@@ -164,8 +200,8 @@ class ImStackSpec : FunSpec({
         var remaining = stack
         var expected = n - 1
         while (remaining is ImStack.ImmutableStack) {
-            remaining.peek() shouldBe expected--
-            remaining = remaining.pop()
+            remaining.peek shouldBe expected--
+            remaining = remaining.pop
         }
         expected shouldBe -1
         (remaining === ImStack.Empty) shouldBe true
