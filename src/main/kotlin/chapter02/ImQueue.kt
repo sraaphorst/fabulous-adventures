@@ -9,11 +9,12 @@ package org.vorpal.chapter02
  * Stored element objects may themselves be mutable.
  *
  * Covariance permits widening element types, and [Nothing] lets [Empty] serve as a
- * queue of any element type. This interface is not sealed; its built-in cases expose
- * their own enqueue extensions, rather than an enqueue operation on general ImQueue.
- * Emptiness Booleans do not smart-cast to the nonempty case.
+ * queue of any element type. The sealed hierarchy permits exhaustive matching over
+ * [Empty] and [ImmutableQueue]. Each case exposes its own enqueue extension, rather
+ * than an enqueue operation on general ImQueue. Emptiness Booleans do not smart-cast
+ * to the nonempty case.
  */
-interface ImQueue<out T> : Iterable<T> {
+sealed interface ImQueue<out T> : Iterable<T> {
     /** Whether this queue is empty; O(1) for the built-in implementations. */
     val isEmpty: Boolean
     /** The negation of [isEmpty]; does not establish a nonempty type. */

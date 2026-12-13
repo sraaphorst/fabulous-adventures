@@ -9,11 +9,10 @@ import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.orNull
 import io.kotest.property.checkAll
 
-// The interface is open and enqueue is currently defined only on its built-in cases.
+// Enqueue is defined on each sealed case; matching makes the general helper exhaustive.
 private fun <T> ImQueue<T>.append(value: T): ImQueue.ImmutableQueue<T> = when (this) {
     ImQueue.Empty -> ImQueue.Empty.enqueue(value)
     is ImQueue.ImmutableQueue -> enqueue(value)
-    else -> error("Unexpected queue implementation in test")
 }
 
 private fun <T> List<T>.queue(): ImQueue<T> =
