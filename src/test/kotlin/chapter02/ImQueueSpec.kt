@@ -11,7 +11,7 @@ import io.kotest.property.checkAll
 
 // Enqueue is defined on each sealed case; matching makes the general helper exhaustive.
 private fun <T> ImQueue<T>.append(value: T): ImQueue.ImmutableQueue<T> = when (this) {
-    ImQueue.Empty -> ImQueue.Empty.enqueue(value)
+    is ImQueue.Empty -> enqueue(value)
     is ImQueue.ImmutableQueue -> enqueue(value)
 }
 
